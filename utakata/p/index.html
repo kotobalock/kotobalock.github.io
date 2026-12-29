@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>우타카타 플레이리스트</title>
+<meta property="og:title" content="우타카타 플레이리스트">
+<meta property="og:description" content="일본 노래 가사를 후리가나와 한글 발음으로 따라 부르는 앱, 우타카타에서 받은 플레이리스트입니다.">
+<style>
+  :root { color-scheme: dark light; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif; line-height: 1.7; max-width: 560px; margin: 0 auto; padding: 32px 20px 64px; background: #10150f; color: #eef2ea; }
+  h1 { font-size: 26px; margin: 4px 0; }
+  .sub { color: #9aa794; margin: 0 0 20px; }
+  .btn { display: block; text-align: center; padding: 15px; border-radius: 14px; font-weight: 600; text-decoration: none; margin: 10px 0; }
+  .main { background: #a3cc7e; color: #10150f; }
+  .ghost { border: 1px solid #3a4636; color: #eef2ea; }
+  ol { padding-left: 24px; margin: 20px 0; }
+  li { padding: 6px 0; border-bottom: 1px solid #263023; }
+  li span { color: #9aa794; font-size: 14px; }
+  .note { color: #9aa794; font-size: 13px; }
+  @media (prefers-color-scheme: light) { body { background: #f6f8f1; color: #1d241a; } .sub, li span, .note { color: #66735f; } .main { background: #4d7a24; color: #fff; } .ghost { border-color: #cfd8c6; color: #1d241a; } li { border-color: #e1e8d9; } }
+</style>
+</head>
+<body>
+<p class="sub">우타카타 플레이리스트</p>
+<h1 id="name">플레이리스트</h1>
+<p class="sub" id="count"></p>
+<a class="btn main" id="open" href="#">우타카타에서 받기</a>
+<a class="btn ghost" href="https://apps.apple.com/kr/app/id6844029329">앱이 없다면: App Store에서 받기</a>
+<p class="note">앱을 설치한 뒤 이 페이지로 돌아와 “우타카타에서 받기”를 누르세요. 버튼이 반응하지 않으면 이 페이지의 주소를 복사해 앱의 보관함 &gt; 플레이리스트 &gt; “링크로 받기”에 붙여 넣으면 됩니다.</p>
+<ol id="songs"></ol>
+<p class="note">이 링크에는 곡 제목과 가수 이름만 들어 있습니다. 가사와 음원은 들어 있지 않고, 내용은 서버에 저장되지 않습니다.</p>
+<script>
+(async () => {
+  const data = location.hash.slice(1)
+  const $ = (id) => document.getElementById(id)
+  if (!/^[A-Za-z0-9_-]+$/.test(data)) {
+    $('name').textContent = '링크가 올바르지 않습니다'
+    $('count').textContent = '링크 전체를 다시 받아 주세요.'
+    $('open').remove()
+    return
+  }
+  $('open').href = 'utakata://playlist#' + data
+  try {
+    const bin = atob(data.replace(/-/g, '+').replace(/_/g, '/'))
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+    const w = JSON.parse(await new Response(stream).text())
+    if (typeof w.n === 'string' && w.n.trim()) $('name').textContent = w.n.trim().slice(0, 30)
+    const rows = (Array.isArray(w.s) ? w.s : []).filter((r) => Array.isArray(r) && typeof r[0] === 'string').slice(0, 200)
+    $('count').textContent = rows.length + '곡'
+    for (const r of rows) {
+      const li = document.createElement('li')
+      li.textContent = r[0]
+      if (typeof r[1] === 'string' && r[1]) {
+        const a = document.createElement('span')
+        a.textContent = ' · ' + r[1]
+        li.appendChild(a)
+      }
+      $('songs').appendChild(li)
+    }
+  } catch (e) {
+    // 곡 목록을 미리 보여 주지 못해도 앱에서 받는 데는 지장이 없다
+  }
+})()
+</script>
+</body>
+</html>
